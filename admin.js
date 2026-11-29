@@ -37,10 +37,10 @@ async function stats() {
   <div class="box"><b>Per aplikasi</b>${APPS.map(a => `<div>${esc(a.name)}: ${per[a.id] || 0} (7 hari) · ${a.downloads} total</div>`).join('') || '-'}</div>`;
 }
 function apps() {
-  $('#v').innerHTML = '<button data-a="new">+ Tambah aplikasi/game</button><div id="f"></div>' + APPS.map(a => `<div class="box row"><img class="ic" src="${esc(a.icon_url || 'icon-192.png')}" alt=""><div style="flex:1"><b>${esc(a.name)}</b><div class="mut">${esc(a.category)} · v${esc(a.version)} · ${a.downloads} unduhan${a.published ? '' : ' · draf'}</div></div><button class="g" data-a="edit" data-id="${a.id}">Ubah</button><button class="r" data-a="del" data-id="${a.id}">Hapus</button></div>`).join('');
+  $('#v').innerHTML = '<button data-a="new">+ Tambah aplikasi/game</button><div id="f"></div>' + APPS.map(a => `<div class="box row"><img class="ic" src="${esc(a.icon_url || 'icon-192.png')}" alt=""><div style="flex:1"><b>${esc(a.name)}</b><div class="mut">${esc(a.category)} · v${esc(a.version)} · ${a.downloads} unduhan${a.published ? '' : ' · draf'}</div><div class="mut"><a href="/${esc(a.slug)}" target="_blank">/${esc(a.slug)}</a></div></div><button class="g" data-a="edit" data-id="${a.id}">Ubah</button><button class="r" data-a="del" data-id="${a.id}">Hapus</button></div>`).join('');
 }
 function form(a = {}) {
-  $('#f').innerHTML = `<div class="box"><input id="n" placeholder="Nama" value="${esc(a.name)}"><select id="c">${CATS.map(c => `<option${c === a.category ? ' selected' : ''}>${c}</option>`).join('')}</select>
+  $('#f').innerHTML = `<div class="box"><input id="n" placeholder="Nama" value="${esc(a.name)}"><input id="sl" placeholder="Link, misal project1 (huruf kecil/angka/strip; kosong = otomatis dari nama)" value="${esc(a.slug)}"><select id="c">${CATS.map(c => `<option${c === a.category ? ' selected' : ''}>${c}</option>`).join('')}</select>
   <input id="ver" placeholder="Versi" value="${esc(a.version || '1.0')}"><textarea id="d" rows="4" placeholder="Deskripsi">${esc(a.description)}</textarea><textarea id="w" rows="2" placeholder="Yang baru di versi ini">${esc(a.whats_new)}</textarea>
   <label>Ikon (wajib untuk baru) <input id="ico" type="file" accept="image/*"></label><label>APK/game (upload maks 50 MB) <input id="apk" type="file" accept=".apk"></label><input id="apkurl" placeholder="atau tempel link APK/game (misal GitHub Releases)" value="${esc(a.apk_url)}"><label>Screenshot (boleh banyak) <input id="shot" type="file" accept="image/*" multiple></label>
   <p><label><input id="pub" type="checkbox" style="width:auto"${a.published !== false ? ' checked' : ''}> Terbitkan</label> <label><input id="feat" type="checkbox" style="width:auto"${a.featured ? ' checked' : ''}> Unggulan</label></p>
@@ -51,6 +51,9 @@ async function save(id) {
     const old = APPS.find(x => x.id === id) || {}, fl = k => $(k).files;
     const o = { name: $('#n').value.trim(), category: $('#c').value, version: $('#ver').value.trim(), description: $('#d').value.trim(), whats_new: $('#w').value.trim(), published: $('#pub').checked, featured: $('#feat').checked, updated_at: new Date().toISOString() };
     if (!o.name || !o.description) return toast('Nama dan deskripsi wajib diisi');
+        const sl = ($('#sl').value.trim() || old.slug || o.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+    if (!sl || ['admin', 'info', 'support', 'index', 'api'].includes(sl)) return toast('Link tidak valid atau dipakai sistem');
+    o.slug = sl;
     if (!id && !fl('#ico')[0]) return toast('Ikon wajib diunggah');
     toast('Menyimpan… unggah APK bisa lama');
     if (fl('#ico')[0]) o.icon_url = await up(fl('#ico')[0], 'icons');
